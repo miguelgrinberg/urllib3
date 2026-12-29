@@ -884,6 +884,12 @@ class HTTPConnection(_HTTPConnection):
         decode_content: bool = True,
         enforce_content_length: bool = True,
     ) -> Stream:
+        """
+        Send an HTTP request.
+
+        :rtype: ``Stream`` is an experimental return type. Its interface
+            may change.
+        """
         if self.is_closed:
             self.connect()
             if self.is_closed:  # Defensive:
@@ -911,7 +917,10 @@ class HTTPConnection(_HTTPConnection):
     ) -> Stream:
         """
         Alternative to the common request method, which sends the
-        body with chunked encoding and not as one block
+        body with chunked encoding and not as one block.
+
+        :rtype: ``Stream`` is an experimental return type. Its interface
+            may change.
         """
         warnings.warn(
             "HTTPConnection.request_chunked() is deprecated and will be removed "
