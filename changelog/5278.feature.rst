@@ -1,0 +1,3 @@
+Replaced the HTTP/2 injection API with experimental ``http1`` and ``http2``
+options on ``HTTPConnection`` and ``HTTPSConnection``. Keep the defaults in
+production.
