@@ -911,7 +911,10 @@ class HTTPConnection(_HTTPConnection):
         :rtype: ``Stream`` is an experimental return type. Its interface
             may change.
         """
-        # An implicit getresponse() belongs to this new request now.
+        # Clear the implicit response handle before starting a request.
+        # If a HTTP/1.1 request fails because the previous response
+        # hasn't been read yet, getresponse(stream=None) will still
+        # read it.
         self._last_stream = None
 
         if self.is_closed:
