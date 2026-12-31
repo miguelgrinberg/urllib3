@@ -289,10 +289,13 @@ class HTTPProtocolHelper(BaseProtocolHelper):
         )
 
         # Nothing has been sent yet. Since putrequest() didn't raise
-        # CannotSendRequest, record the pending request.
+        # CannotSendRequest, we can mark the new request as pending.
         stream = Stream(self.conn)
         stream.stream_id = 1  # always a single stream for HTTP/1.1
         self._pending_response = (stream, response_options)
+        # Clear the previous stream so conn.getresponse() can read the
+        # new response even if sending the body fails.
+        self.conn._last_stream = None
 
         # Transform the body into an iterable of sendall()-able chunks
         # and detect if an explicit Content-Length is doable.
@@ -911,12 +914,6 @@ class HTTPConnection(_HTTPConnection):
         :rtype: ``Stream`` is an experimental return type. Its interface
             may change.
         """
-        # Clear the implicit response handle before starting a request.
-        # If a HTTP/1.1 request fails because the previous response
-        # hasn't been read yet, getresponse(stream=None) will still
-        # read it.
-        self._last_stream = None
-
         if self.is_closed:
             self.connect()
             if self.is_closed:  # Defensive:
