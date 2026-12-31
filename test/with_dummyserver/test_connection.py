@@ -3,7 +3,7 @@ from __future__ import annotations
 import contextlib
 import sys
 import typing
-from http.client import ResponseNotReady
+from http.client import CannotSendRequest, ResponseNotReady
 from unittest import mock
 
 import pytest
@@ -159,6 +159,32 @@ def test_serial_streams(pool: HTTPConnectionPool) -> None:
     assert conn.num_streams() == 0
     assert stream.is_closed()
     conn.close()
+
+
+def test_http1_stream_ownership(h11_pool: HTTPConnectionPool) -> None:
+    with contextlib.closing(h11_pool._get_conn()) as conn:
+        first = conn.request("GET", "/echo_uri/one")
+        assert first.getresponse().data == b"/echo_uri/one?"
+
+        second = conn.request("GET", "/echo_uri/two")
+        assert not conn.is_stream_closed()
+        # Both handles share ID 1. The first must stay closed.
+        assert first.is_closed()
+        first.close()
+
+        # The second response is still unread. Rejecting a third
+        # request must leave it available.
+        with pytest.raises(CannotSendRequest):
+            conn.request("GET", "/")
+        assert second.getresponse().data == b"/echo_uri/two?"
+
+        # Closing the active handle discards its unread response.
+        active = conn.request("GET", "/")
+        active.close()
+        assert active.is_closed()
+        assert conn.is_closed
+        with pytest.raises(ResponseNotReady):
+            conn.getresponse()
 
 
 def test_parallel_streams(h2_pool: HTTPConnectionPool) -> None:
