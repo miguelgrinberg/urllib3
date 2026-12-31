@@ -905,6 +905,9 @@ class HTTPConnection(_HTTPConnection):
         :rtype: ``Stream`` is an experimental return type. Its interface
             may change.
         """
+        # An implicit getresponse() belongs to this new request now.
+        self._last_stream = None
+
         if self.is_closed:
             self.connect()
             if self.is_closed:  # Defensive:
