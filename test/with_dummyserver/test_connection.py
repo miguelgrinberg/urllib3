@@ -26,8 +26,8 @@ _MISSING_TUNNEL_CONTROL_CHAR_FIX = (
 
 @pytest.fixture(
     params=[
-        {"http1": True, "http2": False},
-        {"http1": False, "http2": True},
+        pytest.param({"http1": True, "http2": False}, id="http1-only"),
+        pytest.param({"http1": False, "http2": True}, id="http2-only"),
     ]
 )
 def pool(request: pytest.FixtureRequest) -> typing.Generator[HTTPConnectionPool]:
