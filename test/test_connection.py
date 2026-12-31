@@ -463,9 +463,9 @@ class TestConnection:
             "urllib3.util.connection.create_connection", return_value=sock
         ) as connect:
             conn = HTTPConnection("example.test")
-            first_stream = conn.request("GET", "/")
+            conn.request("GET", "/")
+            assert conn._last_stream is None
             assert conn.getresponse().status == 200
-            assert conn._last_stream is first_stream
 
             with pytest.raises(BrokenPipeError):
                 conn.request("POST", "/", body=b"upload")

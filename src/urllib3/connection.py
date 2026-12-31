@@ -293,9 +293,6 @@ class HTTPProtocolHelper(BaseProtocolHelper):
         stream = Stream(self.conn)
         stream.stream_id = 1  # always a single stream for HTTP/1.1
         self._pending_response = (stream, response_options)
-        # Clear the previous stream so conn.getresponse() can read the
-        # new response even if sending the body fails.
-        self.conn._last_stream = None
 
         # Transform the body into an iterable of sendall()-able chunks
         # and detect if an explicit Content-Length is doable.
@@ -536,8 +533,7 @@ class HTTPConnection(_HTTPConnection):
 
             self._protocol_helper = HTTP2ProtocolHelper(self)
 
-        # we keep track of the stream for the first request issued, to use as
-        # a default when a stream isn't given explicitly
+        # HTTP/2 uses the last returned stream when no handle is given.
         self._last_stream: Stream | None = None
 
     def __str__(self) -> str:
@@ -929,7 +925,8 @@ class HTTPConnection(_HTTPConnection):
             decode_content=decode_content,
             enforce_content_length=enforce_content_length,
         )
-        self._last_stream = stream
+        if self._protocol_helper.name != "http1":
+            self._last_stream = stream
         return stream
 
     def request_chunked(
@@ -968,8 +965,11 @@ class HTTPConnection(_HTTPConnection):
 
         If a request has not been sent or if a previous response has not be handled, ResponseNotReady is raised. If the HTTP response indicates that the connection should be closed, then it will be closed before the response is returned. When the connection is closed, the underlying socket is closed.
 
-        If a stream is not provided, then the response for the last stream that was created us returned.
+        If a stream is not provided, HTTP/1.1 uses the pending exchange and
+        HTTP/2 uses the last stream returned by request().
         """
+        if self._protocol_helper.name == "http1":
+            return self._protocol_helper.getresponse(stream=stream)
         return self._protocol_helper.getresponse(stream=stream or self._last_stream)
 
 
