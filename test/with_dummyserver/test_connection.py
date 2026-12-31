@@ -187,14 +187,16 @@ def test_http1_stream_ownership(h11_pool: HTTPConnectionPool) -> None:
             conn.getresponse()
 
 
-def test_failed_http2_request_preserves_last_stream(
-    h2_pool: HTTPConnectionPool,
+def test_request_that_failed_before_send_preserves_previous_response(
+    pool: HTTPConnectionPool,
 ) -> None:
-    with contextlib.closing(h2_pool._get_conn()) as conn:
-        conn.request("GET", "/")
+    with contextlib.closing(pool._get_conn()) as conn:
+        conn.request("GET", "/echo_uri/first")
         with pytest.raises(ValueError, match="Method cannot contain"):
-            conn.request("BAD METHOD", "/")
-        assert conn.getresponse().status == 200
+            conn.request("BAD METHOD", "/echo_uri/second")
+        response = conn.getresponse()
+        assert response.status == 200
+        assert response.data == b"/echo_uri/first?"
 
 
 def test_parallel_streams(h2_pool: HTTPConnectionPool) -> None:
